@@ -1243,7 +1243,14 @@ class Renderer:
     def draw_pause(self):
         self._draw_scene_backdrop(55)
         self.text("PAUSED",94,INK,(W//2,130),"center",title=True)
-        self.text("Press P to resume",28,DIM,(W//2,710),"center")
+        self.text("Press P to resume or choose an option",24,DIM,(W//2,700),"center")
+        labels = [("Resume [P]", "pause", GREEN), ("Restart [R]", "restart", None),
+                  ("New Map [N]", "new", None), ("Menu [M]", "menu", RED)]
+        bw, bh, gap = 250, 54, 24
+        start_x = W // 2 - (len(labels) * bw + (len(labels) - 1) * gap) // 2
+        for i, (label, action, bcol) in enumerate(labels):
+            self.button(label, action, pygame.Rect(start_x + i * (bw + gap), 770, bw, bh),
+                        border_color=bcol, font_size=22)
 
     def draw_over(self, game):
         self._draw_scene_backdrop(55)

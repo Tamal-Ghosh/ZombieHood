@@ -4,10 +4,23 @@ import warnings
 import pygame
 
 
+_SOUND_STEMS = {
+    "ambient": "game_bhad_a_always_game_a",
+    "match": "game_cola_time_a",
+    "pickup": "coin_gain_or_live_gain",
+    "kill": "Zombie_or_player_kill",
+    "game_over": "game_over",
+}
+
+
 class Audio:
     def __init__(self):
         self.enabled = False
         self.phase = None
+        self._unlocked = False
+        self._init_mixer()
+
+    def _init_mixer(self):
         try:
             if not pygame.mixer.get_init():
                 pygame.mixer.init()
@@ -15,14 +28,11 @@ class Audio:
             pygame.mixer.set_reserved(3)
             base = Path(__file__).resolve().parent
             self.sounds = {}
-            for key, filename in {
-                "ambient": "game_bhad_a_always_game_a.mpeg",
-                "match": "game_cola_time_a.mpeg",
-                "pickup": "coin_gain_or_live_gain.mpeg",
-                "kill": "Zombie_or_player_kill.mpeg",
-                "game_over": "game_over.mpeg",
-            }.items():
-                self.sounds[key] = pygame.mixer.Sound(str(base / filename))
+            for key, stem in _SOUND_STEMS.items():
+                ogg_path = base / f"{stem}.ogg"
+                mpeg_path = base / f"{stem}.mpeg"
+                path = ogg_path if ogg_path.exists() else mpeg_path
+                self.sounds[key] = pygame.mixer.Sound(str(path))
             self.sounds["ambient"].set_volume(0.22)
             self.sounds["match"].set_volume(0.32)
             self.sounds["pickup"].set_volume(0.75)
@@ -35,6 +45,19 @@ class Audio:
             self.enabled = True
         except Exception as exc:
             warnings.warn(f"Audio unavailable: {exc}", RuntimeWarning)
+
+    def unlock(self):
+        """Ensure browser WebAudio starts after the first user interaction."""
+        if self._unlocked:
+            return
+        if not self.enabled:
+            self._init_mixer()
+        if self.enabled:
+            self._unlocked = True
+            if not self.ambient.get_busy():
+                self.ambient.play(self.sounds["ambient"], loops=-1)
+            if self.phase == "playing" and not self.match.get_busy():
+                self.match.play(self.sounds["match"], loops=-1)
 
     def sync(self, phase):
         if not self.enabled or phase == self.phase:

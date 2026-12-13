@@ -114,12 +114,21 @@ async def main():
                     return
                 sys.exit()
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
+                audio.unlock()
                 for rect, act in ui.buttons:
                     if rect.collidepoint(logical_mouse(e.pos)):
                         run_action(game, ui, act)
                         break
+            if e.type == pygame.FINGERDOWN:
+                audio.unlock()
+                tx, ty = e.x * W, e.y * H
+                for rect, act in ui.buttons:
+                    if rect.collidepoint((tx, ty)):
+                        run_action(game, ui, act)
+                        break
             if e.type != pygame.KEYDOWN:
                 continue
+            audio.unlock()
             k = e.key
             if k == pygame.K_ESCAPE:
                 if fullscreen:
