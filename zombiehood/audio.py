@@ -33,7 +33,7 @@ class Audio:
             self.game_over = pygame.mixer.Channel(2)
             self.ambient.play(self.sounds["ambient"], loops=-1)
             self.enabled = True
-        except (pygame.error, OSError) as exc:
+        except Exception as exc:
             warnings.warn(f"Audio unavailable: {exc}", RuntimeWarning)
 
     def sync(self, phase):

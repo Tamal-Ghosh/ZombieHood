@@ -1,6 +1,13 @@
 """ZombieHood - The Last Rise.   Run:  python main.py [--seed N] [--human NAME]"""
 import argparse
+import asyncio
+from pathlib import Path
 import sys
+
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+
 import pygame
 from config import Config, make_config
 from game import Game, Phase
@@ -51,23 +58,30 @@ def run_action(game, ui, act):
         game.to_menu()
 
 
-def main():
+async def main():
     ap = argparse.ArgumentParser(description="ZombieHood - The Last Rise")
     ap.add_argument("--seed", type=int, help="reproduce a specific map")
     ap.add_argument("--difficulty", choices=["easy", "medium", "hard"], default="hard",
                     help="choose difficulty level (easy: 10x10, medium: 12x12, hard: 15x15)")
     ap.add_argument("--human", choices=["tamal", "progga", "nijhum"],
                     help="take control of one survivor")
-    args = ap.parse_args()
+    args, _ = ap.parse_known_args()
 
     cfg = make_config(difficulty=args.difficulty, seed=args.seed)
     pygame.init()
     pygame.display.set_caption("ZombieHood - The Last Rise")
-    desktop_w, desktop_h = pygame.display.get_desktop_sizes()[0]
-    scale = min(1.0, (desktop_w - 80) / W, (desktop_h - 120) / H)
-    windowed_size = (int(W * scale), int(H * scale))
-    fullscreen = False
-    window = pygame.display.set_mode(windowed_size, pygame.RESIZABLE)
+    is_web = sys.platform == "emscripten"
+    if is_web:
+        desktop_w, desktop_h = W, H
+        windowed_size = (W, H)
+        fullscreen = False
+        window = pygame.display.set_mode(windowed_size)
+    else:
+        desktop_w, desktop_h = pygame.display.get_desktop_sizes()[0]
+        scale = min(1.0, (desktop_w - 80) / W, (desktop_h - 120) / H)
+        windowed_size = (int(W * scale), int(H * scale))
+        fullscreen = False
+        window = pygame.display.set_mode(windowed_size, pygame.RESIZABLE)
     screen = pygame.Surface((W, H))
 
     def viewport():
@@ -90,12 +104,14 @@ def main():
 
     while True:
         for e in pygame.event.get():
-            if e.type == pygame.KEYDOWN and e.key == pygame.K_F11:
+            if e.type == pygame.KEYDOWN and e.key == pygame.K_F11 and not is_web:
                 fullscreen = not fullscreen
                 window = pygame.display.set_mode((desktop_w,desktop_h) if fullscreen else windowed_size,
                                                   pygame.NOFRAME if fullscreen else pygame.RESIZABLE)
             if e.type == pygame.QUIT:
                 pygame.quit()
+                if is_web:
+                    return
                 sys.exit()
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
                 for rect, act in ui.buttons:
@@ -158,11 +174,12 @@ def main():
         window.fill((0, 0, 0))
         window.blit(pygame.transform.smoothscale(screen, area.size), area)
         pygame.display.flip()
+        await asyncio.sleep(0)
 
 
 if __name__ == "__main__":
     try:
-        main()
+        asyncio.run(main())
     except Exception:
         import traceback
         from pathlib import Path
