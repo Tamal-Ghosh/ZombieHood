@@ -171,8 +171,11 @@ async def main():
         ui.mouse_pos = logical_mouse(pygame.mouse.get_pos())
         ui.draw(game)
         area = viewport()
-        window.fill((0, 0, 0))
-        window.blit(pygame.transform.smoothscale(screen, area.size), area)
+        if area.size == (W, H):
+            window.blit(screen, area.topleft)
+        else:
+            window.fill((0, 0, 0))
+            window.blit(pygame.transform.smoothscale(screen, area.size), area)
         pygame.display.flip()
         await asyncio.sleep(0)
 
